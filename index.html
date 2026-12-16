@@ -148,6 +148,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 40px;color:var(--muted);f
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -163,10 +164,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
       <a class="navlink" href="#brand">Personal brand</a>
       <a class="navlink" href="#extras">Extras</a>
       <span class="contact-icons">
-        <!-- EDIT: your phone number -->
-        <a class="icon-btn" href="tel:+10000000000" aria-label="Call Cobian">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
-        </a>
         <!-- EDIT: your email -->
         <a class="icon-btn" href="mailto:you@example.com" aria-label="Email Cobian">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
@@ -274,7 +271,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
         <li><b>Scale</b><span>Feed the winners into the next round of creative.</span></li>
       </ol>
       <div class="highlight">
-        <!-- EDIT: confirm it's OK to publish the revenue share -->
         <div><strong>~25%</strong><span>of company revenue from Meta ads with our creative (2026 to date)</span></div>
       </div>
       <p class="note">Campaign results shared with our marketing director and media buying team.</p>
@@ -361,6 +357,7 @@ const VIDEOS = {
     { platform:"youtube", id:"ZVzo2Usqr2o", title:"UGC ad: content creator", date:"Oct 2025" },
     { platform:"youtube", id:"8R1NrGBUFaE", title:"UGC ad: content creator, V2", date:"Oct 2025" },
     { platform:"youtube", id:"aTsPUWH5e3U", title:"IRS Fresh Start", date:"Oct 2025" },
+    { platform:"youtube", id:"9DVS17pc0EA", title:"Do you owe taxes to the IRS?" },
     { platform:"youtube", id:"", title:"Graphic ad" },
     { platform:"youtube", id:"", title:"Independent contractor" },
     { platform:"youtube", id:"", title:"Selfie ad" },
@@ -440,10 +437,16 @@ function card(v){
   const link = v.id ? `<a class="vlink" href="${watchUrl(v)}" target="_blank" rel="noopener">Watch on ${PLATFORM[v.platform]}</a>` : "";
   return `<article class="vcard">${frame}<div class="vbody"><h3>${esc(v.title)}</h3><span class="vmeta">${meta}</span>${link}${stats}</div></article>`;
 }
+/* Cards without a link are hidden. A page whose videos are all missing is hidden
+   too (menu link, home card and the page), until links are added to VIDEOS. */
+const EMPTY = new Set();
 for (const [key, list] of Object.entries(VIDEOS)) {
+  const ready = list.filter(v => v.id);
   const el = document.getElementById("grid-" + key);
-  if (el) el.innerHTML = list.map(card).join("");
+  if (el) el.innerHTML = ready.map(card).join("");
+  if (!ready.length && document.getElementById("page-" + key)) EMPTY.add(key);
 }
+EMPTY.forEach(key => document.querySelectorAll(`a[href="#${key}"]`).forEach(a => a.hidden = true));
 
 /* only load embeds for the page being viewed */
 function loadEmbeds(page){
@@ -457,7 +460,7 @@ function loadEmbeds(page){
   });
 }
 
-const PAGES = ["home","organic","paid","brand","extras"];
+const PAGES = ["home","organic","paid","brand","extras"].filter(p => !EMPTY.has(p));
 /* Pages switch in JavaScript instead of relying on the browser's hash navigation,
    so links also work inside sandboxed previews (and the URL still updates when allowed). */
 function show(name){
